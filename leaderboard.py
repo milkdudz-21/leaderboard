@@ -9,12 +9,19 @@ from urllib.request import Request, urlopen
 BG, PANEL, FG, MUTED, MINT = '#101a22', '#1c2c37', '#edf4f6', '#9eb2bf', '#68e1bf'
 
 
-def fetch(skill, name=''):
+REGIONS = {'Global': None, 'Dalen': 12, 'Evara': 14, 'Hexalis': 13,
+           'Keldan': 18, 'Morven': 17, 'Ossura': 8, 'Serek': 9,
+           'Talora': 7, 'Veska': 19}
+
+
+def fetch(skill, name='', region=None):
     params = dict(sortBy=skill, sortOrder='desc', pageSize=100 if name else 30)
+    if region is not None:
+        params['regionId'] = region
     if name:
         params['search'] = name
     url = 'https://bitjita.com/api/leaderboard/skills?' + urlencode(params)
-    req = Request(url, headers={'User-Agent': 'Leaderboard/0.2 (github.com/milkdudz-21/leaderboard)'})
+    req = Request(url, headers={'User-Agent': 'Leaderboard/0.3 (github.com/milkdudz-21/leaderboard)'})
     with urlopen(req, timeout=15) as response:
         return json.load(response)
 
@@ -25,8 +32,8 @@ class Overlay(tk.Tk):
         self.title('BitCraft  •  Leaderboard')
         self.attributes('-topmost', True)
         self.configure(bg=BG, padx=15, pady=12)
-        self.geometry('415x583')
-        self.minsize(390, 365)
+        self.geometry('415x625')
+        self.minsize(390, 410)
         self.names = {'Forestry': '2'}
         self.player = ''
         self.results = queue.Queue()
@@ -60,6 +67,13 @@ class Overlay(tk.Tk):
         self.skill.set('Forestry')
         self.skill.pack(side='right')
         self.skill.bind('<<ComboboxSelected>>', self.refresh)
+        scope = self.row()
+        tk.Label(scope, text='Region', bg=BG, fg=MUTED,
+                 font=('Segoe UI', 11, 'bold')).pack(side='left')
+        self.region = ttk.Combobox(scope, state='readonly', width=19, values=list(REGIONS))
+        self.region.set('Global')
+        self.region.pack(side='right')
+        self.region.bind('<<ComboboxSelected>>', self.refresh)
         search = self.row()
         self.button(search, 'Find rank', self.find, True).pack(side='right')
         self.button(search, '×', self.clear).pack(side='right', padx=5)
@@ -116,18 +130,18 @@ class Overlay(tk.Tk):
         self.version += 1
         self.tree.delete(*self.tree.get_children())
         self.info.config(text='Loading ' + self.skill.get() + '…')
-        self.status.config(text='Bitjita   /   Global rankings')
+        self.status.config(text=f'Bitjita   /   {self.region.get()} rankings')
         threading.Thread(target=self.load, args=(self.version, self.names[self.skill.get()],
-                                                self.player), daemon=True).start()
+                                                self.player, REGIONS[self.region.get()]), daemon=True).start()
 
-    def load(self, version, skill, name):
+    def load(self, version, skill, name, region):
         board, match, error = None, None, False
         try:
-            board = fetch(skill)
+            board = fetch(skill, region=region)
             if name:
                 match = self.exact(board, name)
                 if not match:
-                    match = self.exact(fetch(skill, name), name)
+                    match = self.exact(fetch(skill, name, region), name)
         except Exception:
             error = True
         self.results.put((version, skill, board, match, error))
@@ -145,6 +159,9 @@ class Overlay(tk.Tk):
             if not data:
                 self.info.config(text='Could not load rankings. Press F5 to retry.')
                 continue
+            if not data.get('players'):
+                self.info.config(text='No rankings available for this region.')
+                continue
             self.names = {v:k for k,v in data['skillNames'].items()}
             self.skill.configure(values=sorted(self.names))
             for i, p in enumerate(data['players'][:30]):
@@ -155,7 +172,7 @@ class Overlay(tk.Tk):
                     tags.append('podium')
                 self.tree.insert('', 'end', values=(p['rank'], p['username'],
                     p['skills'].get(key, '–'), format(p['skillXP'].get(key,0), ',')), tags=tags)
-            message = 'Enter a player name to see their global rank'
+            message = 'Enter a player name to see their rank'
             if error:
                 message = 'Player lookup failed. Press F5 to retry.'
             elif match:
@@ -163,9 +180,9 @@ class Overlay(tk.Tk):
                 rank = f"#{match['rank']:,}" if xp else 'Unranked'
                 message = f"{rank}   •   {match['username']}   •   {xp:,} XP"
             elif self.player:
-                message = 'No exact match. Check the player name.'
+                message = 'No exact match. Check the name or region.'
             self.info.config(text=message)
-            self.status.config(text='Bitjita   /   Global XP         Ctrl+F  Search     Esc  Clear')
+            self.status.config(text=f'Bitjita   /   {self.region.get()} XP         Ctrl+F  Search     Esc  Clear')
 
 if __name__ == '__main__':
     Overlay().mainloop()
