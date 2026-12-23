@@ -1,6 +1,6 @@
 # leaderboard
 
-An always-on-top Windows overlay for BitCraft Online. Choose a skill to see the top 30 by XP, including levels. Scroll for the full list. Drag the title bar to move the window or resize from an edge. Use windowed or borderless mode if the game covers it.
+An always-on-top Windows overlay for BitCraft Online. Choose a skill to see the top 30 by XP, including levels. Scroll for the full list. On Windows 11 the native title bar matches the dark background and mint lettering. Older versions may use system colors. Drag the title bar to move the window or resize from an edge. Use windowed or borderless mode if the game covers it.
 
 ## Run
 

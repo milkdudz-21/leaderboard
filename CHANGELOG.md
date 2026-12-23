@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Matched the Windows 11 title bar, text and border to the overlay while keeping native controls.
+
 ## 0.3.0
 
 - Added Global and nine regional filters for both the top 30 and player search.

@@ -21,9 +21,29 @@ def fetch(skill, name='', region=None):
     if name:
         params['search'] = name
     url = 'https://bitjita.com/api/leaderboard/skills?' + urlencode(params)
-    req = Request(url, headers={'User-Agent': 'Leaderboard/0.3 (github.com/milkdudz-21/leaderboard)'})
+    req = Request(url, headers={'User-Agent': 'Leaderboard/0.3.1 (github.com/milkdudz-21/leaderboard)'})
     with urlopen(req, timeout=15) as response:
         return json.load(response)
+
+
+def style_title_bar(window):
+    """Keep native resize, snap and caption controls on Windows."""
+    import ctypes as ct
+    from ctypes import wintypes as wt
+
+    if not hasattr(ct, 'windll'):
+        return
+    window.update_idletasks()
+    parent = ct.windll.user32.GetParent
+    parent.argtypes = [wt.HWND]
+    parent.restype = wt.HWND
+    hwnd = parent(window.winfo_id())
+    set_attr = ct.windll.dwmapi.DwmSetWindowAttribute
+    set_attr.argtypes = [wt.HWND, wt.DWORD, ct.c_void_p, wt.DWORD]
+    # Dark controls, border, caption and text. Older Windows ignores unsupported attributes.
+    for attr, color in [(20, None), (34, PANEL), (35, BG), (36, MINT)]:
+        value = wt.DWORD(int.from_bytes(bytes.fromhex(color[1:]), 'little') if color else 1)
+        set_attr(hwnd, attr, ct.byref(value), ct.sizeof(value))
 
 
 class Overlay(tk.Tk):
@@ -101,6 +121,7 @@ class Overlay(tk.Tk):
         tree.tag_configure('odd', background='#15232e')
         tree.tag_configure('podium', foreground='#ffcf78')
         tree.tag_configure('me', background='#20504a', foreground=MINT)
+        style_title_bar(self)
         self.refresh()
         self.after(80, self.poll)
 
